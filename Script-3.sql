@@ -1,0 +1,2425 @@
+-- JDBC
+-- Java Data Base Connectivity (Java Bui)
+
+-- Sequence 발급 방법
+-- 현재 몇 번까지 발급되었나?
+SELECT HR.EMPLOYEES_SEQ.CURRVAL 
+  FROM DUAL
+;
+
+-- 다음 번호는 몇번인가?
+SELECT EMPLOYEES_SEQ.NEXTVAL
+  FROM DUAL
+;
+-- DELETE
+DELETE 
+  FROM EMPLOYEES 
+ WHERE EMPLOYEE_ID = 213;
+
+-- UPDATE
+UPDATE EMPLOYEES 
+   SET FIRST_NAME = 'FIRST_NAME2'
+   	 , LAST_NAME = 'LAST_NAME2'
+ WHERE EMPLOYEE_ID = 213;
+
+SELECT EMPLOYEE_ID 
+  	 , FIRST_NAME 
+   	 , LAST_NAME 
+  FROM EMPLOYEES 
+ WHERE EMPLOYEE_ID = 213;
+
+ROLLBACK;
+COMMIT;
+
+-- INSERT
+INSERT INTO EMPLOYEES 
+ (EMPLOYEE_ID
+, FIRST_NAME
+, LAST_NAME
+, EMAIL
+, PHONE_NUMBER
+, HIRE_DATE
+, JOB_ID
+, SALARY
+, COMMISSION_PCT
+, MANAGER_ID
+, DEPARTMENT_ID)
+VALUES
+ (EMPLOYEES_SEQ.NEXTVAL
+, 'FIRST_NAME'
+, 'LAST_NAME'
+, 'EMAIL'
+, '010-1234-5678'
+, TO_DATE('2010-12-01','YYYY-MM-DD')
+, 'AD_VP'
+, 12345.12
+, 0.12
+, 100
+, 60)
+;
+
+COMMIT;
+
+SELECT EMPLOYEE_ID
+	 , CASE
+	 	   WHEN MOD(EMPLOYEE_ID,2) = 0 THEN '여'
+	 	   ELSE '남'
+	  END AS 성별
+	 , CASE MOD(EMPLOYEE_ID, 2)
+	 	   WHEN 0 THEN '여'
+	 	   ELSE '남'
+  	  END AS 성별2
+  FROM EMPLOYEES
+;
+
+
+
+-- 스칼라 쿼리를 이용해서 사원의 리므과 성, 부서명을 조회한다.
+SELECT FIRST_NAME
+	 , LAST_NAME
+	 , DEPARTMENT_ID 
+	 , (SELECT DEPARTMENT_NAME
+	 	  FROM DEPARTMENTS D
+	 	 WHERE  D.DEPARTMENT_ID = E.DEPARTMENT_ID )
+  FROM EMPLOYEES E
+;
+
+-- JAVA String 연결 "" + ""
+-- Oracle String 연겨ㄹ "" || ""
+-- "안녕하세요, 제 이름은 Steven King 입니다."
+SELECT FIRST_NAME
+	 , LAST_NAME
+	 , '안녕하세요, 제 이름은 ' || FIRST_NAME || '' || LAST_NAME || '입니다'
+  FROM EMPLOYEES
+
+
+--MOD 함수를 통해 사원번호가 홀수면 남자, 짝수면 여자 MOD(값, 나눌값)
+-- 여자만 조회한다
+
+
+SELECT EMPLOYEE_ID
+  FROM (SELECT MOD(EMPLOYEE_ID, 2) AS MODD
+  		     , EMPLOYEE_ID 
+  		  FROM EMPLOYEES)
+ WHERE MODD = 0;
+-- 부서의 이름이 홀수개인 곳에서 근무중인 남자사원의 번호, 이름, 성, 부서명을 조회한다
+
+SELECT A.EMPLOYEE_ID 
+	 , A.FIRST_NAME 
+	 , A.LAST_NAME 
+	 , B.DEPARTMENT_NAME 
+  FROM (SELECT *
+	 	  FROM (SELECT EMPLOYEE_ID 
+	    	 	  	 , FIRST_NAME 
+	    	 	  	 , LAST_NAME 
+	    	 	  	 , DEPARTMENT_ID 
+	    	 	  FROM (SELECT MOD(EMPLOYEE_ID, 2) AS MODD
+	    	  		 	     , EMPLOYEE_ID 
+	    	  		 	     , FIRST_NAME 
+	    	  		     	 , LAST_NAME 
+	    	  		     	 , DEPARTMENT_ID 
+	 	    	  		  FROM EMPLOYEES)
+	 	    	 WHERE MODD = 1)) A
+ INNER JOIN (SELECT DEPARTMENT_NAME
+				  , MODDEPARTMENTLENGTH
+		 		 , DEPARTMENT_ID 
+		 	  FROM (SELECT DEPARTMENT_NAME 
+				 		 , MOD(DEPARTMENTLENGTH,2) AS MODDEPARTMENTLENGTH
+				 		 , DEPARTMENT_ID 
+		 			  FROM (SELECT LENGTH(DEPARTMENT_NAME) AS DEPARTMENTLENGTH
+				 	  			 , DEPARTMENT_NAME 
+			  			 		 , DEPARTMENT_ID 
+		 			  		  FROM DEPARTMENTS ))
+		 	 WHERE MODDEPARTMENTLENGTH = 1) B
+		 ON A.DEPARTMENT_ID = B.DEPARTMENT_ID 
+ 
+-- 국가의 이름이 짝수개인 곳에서 근무중인 여자사원의 번호, 이름, 성, 부서명, 국가명, 직무명을 조회한다
+
+SELECT A.EMPLOYEE_ID 
+	 , A.FIRST_NAME 
+	 , A.LAST_NAME 
+	 , B.DEPARTMENT_NAME 
+	 , J.JOB_ID
+  FROM (SELECT *
+	 	  FROM (SELECT EMPLOYEE_ID 
+	    	 	  	 , FIRST_NAME 
+	    	 	  	 , LAST_NAME 
+	    	 	  	 , DEPARTMENT_ID 
+	    	 	  	 , JOB_ID
+	    	 	  FROM (SELECT MOD(EMPLOYEE_ID, 2) AS MODD
+	    	  		 	     , EMPLOYEE_ID 
+	    	  		 	     , FIRST_NAME 
+	    	  		     	 , LAST_NAME 
+	    	  		     	 , DEPARTMENT_ID 
+	    	  		     	 , JOB_ID
+	 	    	  		  FROM EMPLOYEES)
+	 	    	 WHERE MODD = 0)) A
+ INNER JOIN (SELECT DEPARTMENT_NAME
+				  , MODDEPARTMENTLENGTH
+		 		 , DEPARTMENT_ID 
+		 	  FROM (SELECT DEPARTMENT_NAME 
+				 		 , MOD(DEPARTMENTLENGTH,2) AS MODDEPARTMENTLENGTH
+				 		 , DEPARTMENT_ID 
+		 			  FROM (SELECT LENGTH(DEPARTMENT_NAME) AS DEPARTMENTLENGTH
+				 	  			 , DEPARTMENT_NAME 
+			  			 		 , DEPARTMENT_ID 
+		 			  		  FROM DEPARTMENTS ))
+		 	 WHERE MODDEPARTMENTLENGTH = 0) B
+		 ON A.DEPARTMENT_ID = B.DEPARTMENT_ID 
+ INNER JOIN JOBS J
+   		 ON J.JOB_ID = A.JOB_ID
+
+-- 기본 생성 뷰 (모든 테이블과 칼럼 연결..?)
+SELECT *
+  FROM EMP_DETAILS_VIEW;
+
+-- 사원의 이름과 부서의 이름을 INLINE_VIEW 로 조회한다
+SELECT E.FIRST_NAME
+	 , D.DEPARTMENT_NAME
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID;
+
+SELECT FIRST_NAME
+	 , DEPARTMENT_NAME
+  FROM (SELECT * 
+  		  FROM EMPLOYEES E
+  		 INNER JOIN DEPARTMENTS D
+  		    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID );
+
+-- 사원의 이름 중 첫 번째 글자만 가져온다
+SELECT FIRST_NAME
+	 , SUBSTR(FIRST_NAME, 1, 1)
+  FROM EMPLOYEES
+;
+
+SELECT FIRST_NAME
+	 , FIRST_CHAR
+  FROM (SELECT SUBSTR(FIRST_NAME, 1, 1) AS FIRST_CHAR
+  			 , FIRST_NAME
+  		  FROM EMPLOYEES)
+
+--Join (Inner)
+SELECT E.*
+	 , J.*
+  FROM EMPLOYEES E
+ INNER JOIN JOBS J
+    ON E.JOB_ID = J.JOB_ID;
+
+-- 계층조회
+-- MANAGER_ID가 없는 사원으로부터 부하직원을 계층 조회(조직도) 한다.
+ SELECT LEVEL
+ 	  , EMPLOYEE_ID
+ 	  , MANAGER_ID
+   FROM EMPLOYEES
+  START WITH MANAGER_ID IS NULL
+CONNECT BY PRIOR EMPLOYEE_ID = MANAGER_ID
+;
+
+-- 113번 사원의 모든 상사들을 계층 조회(조직도)
+ SELECT LEVEL
+ 	  , EMPLOYEE_ID
+ 	  , MANAGER_ID
+   FROM EMPLOYEES
+  START WITH EMPLOYEE_ID = 113
+CONNECT BY PRIOR MANAGER_ID = EMPLOYEE_ID
+  ORDER BY LEVEL DESC;
+
+-- 현재 시간의 2개월 더하기
+SELECT SYSDATE AS NOW
+     , ADD_MONTHS(SYSDATE, 2) AS FUTURE
+     , ADD_MONTHS(SYSDATE, -2) AS PAST
+     , ADD_MONTHS(SYSDATE, -12 * 2) AS 
+  FROM DUAL -- DUAL : 더미데이터
+  
+
+-- 1. 현재 시간을 조회한다.
+SELECT SYSDATE
+  FROM DUAL;
+
+-- 2. 현재 시간을 "연-월-일" 포멧으로 조회한다.
+SELECT TO_CHAR(SYSDATE, 'YYYY-MM-DD') AS CURRENT_DATE
+  FROM DUAL;
+
+-- 3. 한 시간 전 시간을 "시:분:초" 포멧으로 조회한다.
+/* 시간을 포멧팅 할때는 TO_CHAR 을 사용
+ * 연도 : YYYY
+ * 월 : MM
+ * 일 : DD
+ * 시 : HH, HH24
+ * 분 : MI
+ * 초 : SS
+ */
+SELECT TO_CHAR(SYSDATE -1/24, 'HH24-MI-SS') AS 시간
+  FROM DUAL;
+
+--	3-1. 하루 뒤 날짜와 시간을 조회
+	SELECT SYSDATE + 1
+	  FROM DUAL;
+	
+--  3-2. 하루 전 날짜와 시간을 조회
+	SELECT SYSDATE - 1
+	  FROM DUAL;
+
+--  3-3. 한 시간 뒤 날짜와 시간을 조회
+	SELECT SYSDATE + 1/24 
+	  FROM DUAL;
+
+--  3-4. 한 시간 전 날짜와 시간을 조회
+	SELECT SYSDATE - 1/24
+	  FROM DUAL;
+
+--  3-5. 다섯 시간 뒤 날짜와 시간을 조회
+	SELECT SYSDATE + 5/24
+	  FROM DUAL;
+
+--  3-6. 다섯 시간 전 날짜와 시간을 조회
+	SELECT SYSDATE - 5/24
+	  FROM DUAL;
+
+--  3-7. 오 분 뒤 날짜와 시간을 조회
+	SELECT SYSDATE + 5 / 24 / 60
+	  FROM DUAL;
+
+--  3-8. 오 분 전 날짜와 시간을 조회
+	SELECT SYSDATE - 5 / 24 / 60
+	  FROM DUAL;
+
+--  3-9. 십 초 뒤 날짜와 시간을 조회
+	SELECT SYSDATE + 10/24/60/60
+	  FROM DUAL;
+
+--  3-10. 십 초 전 날짜와 시간을 조회
+	SELECT SYSDATE - 10/24/60/60
+	  FROM DUAL;
+
+/*
+ * 작성하고 있는 언어 : SQL
+ * SQL로 작성한 코드 : 쿼리
+ */
+
+-- 4. EMPLOYEES 테이블의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES;
+
+-- 5. DEPARTMENTS 테이블의 모든 정보를 조회한다.
+SELECT
+	  DEPARTMENT_ID
+	, DEPARTMENT_NAME
+	, MANAGER_ID
+	, LOCATION_ID
+  FROM DEPARTMENTS;
+
+-- 6. JOBS 테이블의 모든 정보를 조회한다.
+SELECT 
+	 JOB_ID
+	, JOB_TITLE
+	, MIN_SALARY
+	, MAX_SALARY
+  FROM JOBS;
+
+
+-- 7. LOCATIONS 테이블의 모든 정보를 조회한다.
+SELECT
+	 LOCATION_ID      
+	,STREET_ADDRESS   
+	,POSTAL_CODE      
+	,CITY             
+	,STATE_PROVINCE   
+	,COUNTRY_ID       
+  FROM LOCATIONS;
+  
+-- 8. COUNTRIES 테이블의 모든 정보를 조회한다.
+SELECT
+	 COUNTRY_ID  
+	,COUNTRY_NAME
+	,REGION_ID   
+  FROM COUNTRIES;
+
+-- 9. REGIONS 테이블의 모든 정보를 조회한다.
+SELECT
+	 REGION_ID   
+	,REGION_NAME 
+  FROM REGIONS;
+  
+-- 10. JOB_HISTORY 테이블의 모든 정보를 조회한다.
+SELECT
+	 EMPLOYEE_ID
+	,START_DATE
+	,END_DATE
+	,JOB_ID
+	,DEPARTMENT_ID
+  FROM JOB_HISTORY;
+  
+-- 11. 90번 부서에서 근무하는 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE DEPARTMENT_ID = 90;
+
+-- 12. 90번, 100번 부서에서 근무하는 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE DEPARTMENT_ID IN (90,100);
+
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE DEPARTMENT_ID = 100
+   OR DEPARTMENT_ID = 90;
+ 
+-- 13. 100번 상사의 직속 부하직원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE MANAGER_ID = 100;
+
+-- 14. 직무 아이디가 AD_VP 인 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE JOB_ID = 'AD_VP';
+
+-- 15. 월봉이 7000 이상인 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE SALARY >= 7000;
+  
+-- 16. 2005년 09월에 입사한 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES  
+ WHERE HIRE_DATE BETWEEN TO_DATE('2005-09-01', 'YYYY-MM-DD')AND TO_DATE('2005-09-30', 'YYYY-MM-DD');
+  
+  
+
+-- 17. 111번 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+  WHERE EMPLOYEE_ID  = 111;
+  
+-- 18. 커미션를 안받는 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE COMMISSION_PCT IS NULL;
+
+-- 19. 커미션를 받는 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE COMMISSION_PCT IS NOT NULL;
+
+-- 20. 이름의 첫 글자가 'D' 인 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE FIRST_NAME LIKE 'D%';
+
+-- 21. 성의 마지막 글자가 'a' 인 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE LAST_NAME LIKE '%a';
+
+-- 22. 전화번호에 '.124.'이 포함된 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE PHONE_NUMBER LIKE '%.123.%';
+-- 23. 직무 아이디가 'PU_CLERK'인 사원 중 월봉이 3000 이상인 사원들의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE JOB_ID = 'PU_CLERK'
+   AND SALARY >= 3000;
+
+-- 24. 평균 월봉보다 많이 받는 사원들의 사원번호, 이름, 성, 월봉을 조회한다.
+SELECT EMPLOYEE_ID
+	 , FIRST_NAME 
+	 , LAST_NAME 
+	 , SALARY 
+  FROM EMPLOYEES 
+ WHERE SALARY > (SELECT AVG(SALARY)
+ 				   FROM EMPLOYEES
+ 				   );
+
+-- 25. 평균 월봉보다 적게 받는 사원들의 사원번호, 월봉, 부서번호를 조회한다.
+SELECT EMPLOYEE_ID
+	 , SALARY 
+	 , DEPARTMENT_ID
+  FROM EMPLOYEES 
+ WHERE SALARY < (SELECT AVG(SALARY)
+ 				   FROM EMPLOYEES
+ 				   );
+-- 26. 가장 많은 월봉을 받는 사원의 사원번호, 이름, 월봉을 조회한다.
+SELECT EMPLOYEE_ID 
+	 , FIRST_NAME 
+	 , SALARY 
+  FROM EMPLOYEES 
+ WHERE SALARY = (SELECT MAX(SALARY)
+ 				   FROM EMPLOYEES 
+ 				  )
+
+-- 27. 이름이 4글자인 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE FIRST_NAME LIKE '____';
+
+-- 28. 'SA_REP' 직무인 직원 중 가장 높은 월봉과 가장 낮은 월봉을 조회한다.
+SELECT 
+	   MAX(SALARY) AS MAX
+	 , MIN(SALARY) AS MIN
+  FROM EMPLOYEES
+ WHERE JOB_ID = 'SA_REP';
+  
+
+-- 29. 직원의 입사일자를 '연-월-일' 형태로 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, TO_CHAR(HIRE_DATE, 'YYYY-MM-DD') AS 입사일
+  FROM EMPLOYEES
+  
+-- 30. 가장 늦게 입사한 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE HIRE_DATE = (SELECT TO_DATE(MAX(HIRE_DATE))
+ 					  FROM EMPLOYEES 
+					  );
+-- 31. 가장 일찍 입사한 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE HIRE_DATE = (SELECT TO_DATE(MIN(HIRE_DATE))
+ 					  FROM EMPLOYEES 
+					  );
+-- 32. 자신의 상사보다 더 많은 월봉을 받는 사원의 모든 정보를 조회한다.
+SELECT E1.FIRST_NAME 
+	 , E1.SALARY 
+	 , E2.FIRST_NAME 
+	 , E2.SALARY 
+  FROM EMPLOYEES E1
+ INNER JOIN EMPLOYEES E2
+    ON E1.MANAGER_ID = E2.EMPLOYEE_ID 
+ WHERE E1.SALARY > E2.SALARY;
+
+-- 33. 자신의 상사보다 더 일찍 입사한 사원의 모든 정보를 조회한다.
+SELECT 
+	  A.EMPLOYEE_ID
+	, A.FIRST_NAME
+	, A.LAST_NAME
+	, A.EMAIL
+	, A.PHONE_NUMBER
+	, A.HIRE_DATE
+	, A.JOB_ID
+	, A.SALARY
+	, A.COMMISSION_PCT
+	, A.MANAGER_ID
+	, A.DEPARTMENT_ID 
+  FROM EMPLOYEES A INNER JOIN EMPLOYEES B ON A.MANAGER_ID = B.EMPLOYEE_ID 
+ WHERE A.HIRE_DATE < B.HIRE_DATE ;
+
+SELECT 
+	  A.EMPLOYEE_ID AS 직원아이디
+--	, A.FIRST_NAME
+--	, A.LAST_NAME
+--	, A.EMAIL
+--	, A.PHONE_NUMBER
+	, A.HIRE_DATE   AS 직원입사일
+--	, A.JOB_ID
+--	, A.SALARY
+--	, A.COMMISSION_PCT
+	, A.MANAGER_ID AS 직원의상사
+--	, A.DEPARTMENT_ID 
+	, B.EMPLOYEE_ID AS 상사아이디
+	, B.HIRE_DATE AS 상사입사일
+  FROM EMPLOYEES A  ,(
+	 				  SELECT EMPLOYEE_ID
+	 				  	   , HIRE_DATE
+	 				  	FROM EMPLOYEES
+ 					)B
+ WHERE A.MANAGER_ID = B.EMPLOYEE_ID
+   AND A.HIRE_DATE < B.HIRE_DATE;
+ 				
+SELECT 
+	  A.EMPLOYEE_ID AS 직원아이디
+--	, A.FIRST_NAME
+--	, A.LAST_NAME
+--	, A.EMAIL
+--	, A.PHONE_NUMBER
+	, A.HIRE_DATE   AS 직원입사일
+--	, A.JOB_ID
+--	, A.SALARY
+--	, A.COMMISSION_PCT
+	, A.MANAGER_ID AS 직원의상사
+--	, A.DEPARTMENT_ID 
+--	, B.EMPLOYEE_ID AS 상사아이디
+--	, B.HIRE_DATE AS 상사입사일
+  FROM EMPLOYEES A 
+ WHERE A.HIRE_DATE < (
+ 					  SELECT B.HIRE_DATE
+ 					    FROM EMPLOYEES B
+ 					   WHERE A.MANAGER_ID = B.EMPLOYEE_ID 
+ 					  )
+ 				
+  
+
+-- 34. 부서아이디별 평균 월봉을 조회한다.
+SELECT DEPARTMENT_ID 
+	 , AVG(SALARY)
+  FROM EMPLOYEES
+ GROUP BY DEPARTMENT_ID ;
+
+-- 35. 직무아이디별 평균 월봉, 최고월봉, 최저월봉을 조회한다.
+SELECT JOB_ID
+	 , AVG(SALARY)
+	 , MAX(SALARY)
+	 , MIN(SALARY)
+  FROM EMPLOYEES
+ GROUP BY JOB_ID ;
+
+-- 36. 가장 많은 커미션를 받는 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE COMMISSION_PCT IN (SELECT MAX(COMMISSION_PCT)
+ 							FROM EMPLOYEES 
+ 						 );
+
+-- 37. 가장 적은 커미션를 받는 사원의 월봉과 커미션를 조회한다.
+SELECT 
+	  SALARY
+	, COMMISSION_PCT
+  FROM EMPLOYEES
+ WHERE COMMISSION_PCT IN (SELECT MIN(COMMISSION_PCT)
+ 							FROM EMPLOYEES 
+ 						 );
+
+-- 38. 직무아이디별 사원의 수를 조회한다.
+SELECT JOB_ID 
+	 , COUNT(*)
+  FROM EMPLOYEES
+ GROUP BY JOB_ID;
+
+-- 39. 상사아이디별 부하직원의 수를 조회한다. 단, 부하직원이 2명 이하인 경우는 제외한다.
+SELECT MANAGER_ID
+	 , COUNT(*)
+  FROM EMPLOYEES
+ GROUP BY MANAGER_ID 
+HAVING COUNT(*) > 2;
+ 
+
+-- 40. 사원이 속한 부서의 평균월봉보다 적게 받는 사원의 모든 정보를 조회한다.
+
+SELECT 
+	  EMPLOYEE_ID
+--	, A.FIRST_NAME
+--	, A.LAST_NAME
+--	, A.EMAIL
+--	, A.PHONE_NUMBER
+--	, A.HIRE_DATE
+--	, A.JOB_ID
+	, A.SALARY
+--	, A.COMMISSION_PCT
+--	, A.MANAGER_ID
+	, A.DEPARTMENT_ID
+  FROM EMPLOYEES A, (SELECT 
+					      AVG(SALARY) AS SAL
+						, DEPARTMENT_ID 
+					  FROM EMPLOYEES 
+					 GROUP BY DEPARTMENT_ID
+				    )B
+ WHERE A.SALARY < B.SAL 
+   AND A.DEPARTMENT_ID = B.DEPARTMENT_ID ;
+
+SELECT *
+  FROM EMPLOYEES EMP
+ WHERE SALARY < (SELECT AVG(SALARY)
+ 				   FROM EMPLOYEES SAL_FOR_EMP
+ 				  WHERE SAL_FOR_EMP.DEPARTMENT_ID = EMP.DEPARTMENT_ID 
+ 				 );
+
+-- 41. 사원이 근무하는 부서명, 이름, 성을 조회한다.
+SELECT D.DEPARTMENT_NAME 
+	 , E.FIRST_NAME
+	 , E.LAST_NAME	
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+
+-- 42. 가장 적은 월봉을 받는 사원의 부서명, 이름, 성, 월봉, 부서장사원번호를 조회한다.
+SELECT *
+  FROM (SELECT D.DEPARTMENT_NAME 
+			 , E.FIRST_NAME 
+			 , E.LAST_NAME 
+			 , E.SALARY 
+			 , D.MANAGER_ID 
+		  FROM EMPLOYEES E
+		 INNER JOIN DEPARTMENTS D
+		    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+		 ORDER BY E.SALARY ASC)
+ WHERE ROWNUM = 1
+ ;
+ 
+ 				 
+-- 43. 상사사원번호를 중복없이 조회한다.
+SELECT DISTINCT MANAGER_ID 
+  FROM EMPLOYEES 
+ WHERE MANAGER_ID IS NOT NULL
+;
+
+-- 44. 50번 부서의 부서장의 이름, 성, 월봉을 조회한다.
+SELECT 
+	  FIRST_NAME
+	, LAST_NAME
+	, SALARY
+  FROM EMPLOYEES
+ WHERE EMPLOYEE_ID = (
+						SELECT 
+							   MANAGER_ID
+						  FROM DEPARTMENTS
+						 WHERE DEPARTMENT_ID = 50
+					 );
+
+
+
+-- 45. 부서명별 사원의 수를 조회한다.
+SELECT NVL(A.ECOUNT,0) 
+	 , B.DEPARTMENT_NAME 
+  FROM (SELECT DEPARTMENT_ID 
+ 			 , COUNT(EMPLOYEE_ID) AS ECOUNT
+ 		  FROM EMPLOYEES 
+ 		 WHERE DEPARTMENT_ID IS NOT NULL
+ 	  GROUP BY DEPARTMENT_ID) A
+ RIGHT OUTER JOIN DEPARTMENTS B
+ 	ON A.DEPARTMENT_ID = B.DEPARTMENT_ID 
+ 
+
+-- 46. 사원의 수가 가장 많은 부서명, 사원의 수를 조회한다.
+SELECT * 
+  FROM (SELECT D.DEPARTMENT_NAME 
+			 , COUNT(E.EMPLOYEE_ID)AS COUNT
+	 	  FROM EMPLOYEES E
+	INNER JOIN DEPARTMENTS D
+		    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+	  GROUP BY D.DEPARTMENT_NAME
+	  ORDER BY COUNT DESC)
+WHERE ROWNUM = 1;
+
+	
+-- 시작    
+    
+-- 47. 사원이 없는 부서명을 조회한다.
+SELECT DEPARTMENT_NAME
+  FROM DEPARTMENTS 
+ WHERE DEPARTMENT_ID NOT IN (SELECT DISTINCT DEPARTMENT_ID
+   						       FROM EMPLOYEES 
+   						      WHERE DEPARTMENT_ID IS NOT NULL
+ 						);
+ 
+-- 47-2. 사원의 이름과 성, 부서명을 조회한다. 부서가 없는 사원은 부서 정보를 NULL로 표시한다. (OUTER JOIN)
+SELECT E.FIRST_NAME 
+	 , E.LAST_NAME 
+	 , D.DEPARTMENT_NAME 
+  FROM EMPLOYEES E
+  LEFT OUTER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+
+-- 48. 직무가 변경된 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE EMPLOYEE_ID IN (SELECT EMPLOYEE_ID 
+ 						 FROM JOB_HISTORY
+ 						WHERE JOB_ID IS NOT NULL
+ 						 );
+
+-- 49. 직무가 변경된적 없는 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE EMPLOYEE_ID NOT IN (SELECT EMPLOYEE_ID 
+ 						 FROM JOB_HISTORY
+ 						WHERE JOB_ID IS NOT NULL
+ 						 );
+
+-- 49-2. 모든 사원의 정보를 조회한다. 직무가 변경된적 있는 사원이라면 직무변경이력을 함께 조회한다.(OUTER JOIN)
+SELECT * 
+  FROM EMPLOYEES E
+  LEFT OUTER JOIN JOB_HISTORY JH
+    ON E.EMPLOYEE_ID = JH.EMPLOYEE_ID
+    
+
+
+-- 50. 직무가 변경된 사원의 과거 직무명과 현재 직무명을 조회한다.
+SELECT JH.JOB_ID AS 이전직무ID
+	 , PASTJ.JOB_TITLE AS 이전직무명
+	 , E.JOB_ID AS 현재직무ID
+	 , NOWJ.JOB_TITLE AS 현재직무명
+  FROM EMPLOYEES E
+ INNER JOIN JOB_HISTORY JH
+    ON E.EMPLOYEE_ID = JH.EMPLOYEE_ID 
+ INNER JOIN JOBS NOWJ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
+ 	ON E.JOB_ID = NOWJ.JOB_ID
+ INNER JOIN JOBS PASTJ
+ 	ON PASTJ.JOB_ID = JH.JOB_ID 
+ 	
+
+-- 51. 직무가 가장 많이 변경된 부서의 이름을 조회한다.
+SELECT D.DEPARTMENT_NAME 
+  FROM (SELECT MAX(JOBCOUNT) AS JOBCOUNT
+		  FROM (SELECT JOB_ID 
+				 	 , COUNT(*) AS JOBCOUNT
+				  FROM JOB_HISTORY 
+				 GROUP BY JOB_ID)) A
+ INNER JOIN (SELECT JOB_ID 
+				  , COUNT(*) AS JOBCOUNT
+			   FROM JOB_HISTORY 
+			  GROUP BY JOB_ID) B
+	ON A.JOBCOUNT = B.JOBCOUNT 
+ INNER JOIN JOB_HISTORY C
+ 	ON C.JOB_ID = B.JOB_ID
+ INNER JOIN DEPARTMENTS D
+    ON D.DEPARTMENT_ID = C.DEPARTMENT_ID 
+ GROUP BY D.DEPARTMENT_NAME;
+ 	
+
+		 
+SELECT JOB_ID 
+ 	 , COUNT(*) AS JOBCOUNT
+  FROM JOB_HISTORY 
+ GROUP BY JOB_ID 
+ 	
+-- 52. 'Seattle' 에서 근무중인 사원의 이름, 성, 월봉, 부서명 을 조회한다.
+SELECT * 
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+    ON D.DEPARTMENT_ID = E.DEPARTMENT_ID 
+ WHERE D.LOCATION_ID = (SELECT LOCATION_ID 
+ 						  FROM LOCATIONS
+ 						 WHERE CITY = 'Seattle');
+
+
+
+-- 53. 'Seattle' 에서 근무하지 않는 모든 사원의 이름, 성, 월봉, 부서명, 도시를 조회한다.
+SELECT E.FIRST_NAME 
+	 , E.LAST_NAME 
+	 , E.SALARY 
+	 , D.DEPARTMENT_NAME 
+	 , L.CITY 
+  FROM LOCATIONS L
+ INNER JOIN DEPARTMENTS D
+    ON L.LOCATION_ID = D.LOCATION_ID 
+ INNER JOIN EMPLOYEES E
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ WHERE L.CITY != 'Seattle';
+
+-- 54. 근무중인 사원이 가장 많은 도시와 사원의 수를 조회한다.  
+SELECT CITY
+  FROM LOCATIONS
+ WHERE LOCATION_ID = (SELECT LOCATION_ID 
+ 						FROM DEPARTMENTS 
+ 					   WHERE DEPARTMENT_ID = (SELECT DEPARTMENT_ID 
+						 						FROM ( SELECT DEPARTMENT_ID
+														    , COUNT(EMPLOYEE_ID) AS ECOUNT
+														 FROM EMPLOYEES 
+													    GROUP BY DEPARTMENT_ID
+													    ORDER BY ECOUNT DESC)
+											   WHERE ROWNUM = 1
+ 					   ));
+ 
+ 					
+
+
+
+-- 55. 근무중인 사원이 없는 도시를 조회한다.
+SELECT CITY
+  FROM LOCATIONS
+ WHERE LOCATION_ID IN ( SELECT DISTINCT LOCATION_ID 
+ 						  FROM DEPARTMENTS 
+ 						 WHERE DEPARTMENT_ID NOT IN (SELECT DISTINCT DEPARTMENT_ID
+	 						 						   FROM EMPLOYEES 
+	 						 						  WHERE DEPARTMENT_ID IS NOT NULL ))
+
+-- 56. 월봉이 7000 에서 12000 사이인 사원이 근무중인 도시를 조회한다.
+SELECT CITY
+  FROM LOCATIONS
+ WHERE LOCATION_ID IN ( SELECT DISTINCT LOCATION_ID 
+ 						  FROM DEPARTMENTS 
+ 						 WHERE DEPARTMENT_ID IN (    SELECT DISTINCT DEPARTMENT_ID
+	 						 						   FROM EMPLOYEES 
+	 						 						  WHERE SALARY BETWEEN 7000 AND 12000
+	 						 						    AND DEPARTMENT_ID IS NOT NULL))
+ 					   
+-- 57. 'Seattle' 에서 근무중인 사원의 직무명을 중복없이 조회한다.
+SELECT DISTINCT JOB_TITLE 
+  FROM JOBS
+ WHERE JOB_ID IN (SELECT DISTINCT JOB_ID 
+ 				    FROM EMPLOYEES
+ 				   WHERE DEPARTMENT_ID IN (SELECT DISTINCT DEPARTMENT_ID  
+ 				   						     FROM DEPARTMENTS
+ 				   						    WHERE LOCATION_ID IN (SELECT DISTINCT LOCATION_ID
+ 				   						    					    FROM LOCATIONS
+ 				   						    					   WHERE CITY = 'Seattle' )))
+ 
+ 
+-- 58. 사내의 최고월봉과 최저월봉의 차이를 조회한다.
+SELECT MAX(SALARY)-MIN(SALARY)
+  FROM EMPLOYEES;
+  
+-- 59. 이름이 'Renske' 인 사원의 월봉과 같은 월봉을 받는 사원의 모든 정보를 조회한다. 단, 'Renske' 사원은 조회에서 제외한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE SALARY = (
+				 SELECT SALARY
+				   FROM EMPLOYEES
+				  WHERE FIRST_NAME = 'Renske'
+				)
+   AND FIRST_NAME != 'Renske';
+
+-- 60. 회사 전체의 평균 월봉보다 많이 받는 사원들 중 이름에 'u' 가 포함된 사원과 동일한 부서에서 근무중인 사원들의 모든 정보를 조회한다.
+SELECT EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE DEPARTMENT_ID IN ( SELECT DISTINCT DEPARTMENT_ID 
+ 						    FROM EMPLOYEES
+ 						   WHERE FIRST_NAME LIKE '%u%'
+ 						     AND SALARY > ( SELECT AVG(SALARY)
+ 						     				  FROM EMPLOYEES ))
+
+-- 61. 부서가 없는 국가명을 조회한다.
+SELECT COUNTRY_NAME
+  FROM COUNTRIES 
+ WHERE COUNTRY_ID IN (SELECT COUNTRY_ID
+ 					    FROM LOCATIONS
+ 					   WHERE LOCATION_ID NOT IN( SELECT DISTINCT LOCATION_ID 
+	 					   						   FROM DEPARTMENTS))
+  
+
+-- 62. 'Europe' 에서 근무중인 사원들의 모든 정보를 조회한다.
+SELECT EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES 
+ WHERE DEPARTMENT_ID IN (SELECT DEPARTMENT_ID 
+ 						   FROM DEPARTMENTS 
+ 						  WHERE LOCATION_ID IN (SELECT LOCATION_ID
+	 						 					  FROM LOCATIONS
+	 						 					 WHERE COUNTRY_ID IN (SELECT COUNTRY_ID 
+	 						 					 					    FROM COUNTRIES 
+	 						 					 					   WHERE REGION_ID IN (SELECT REGION_ID 
+	 						 					 					   					     FROM REGIONS
+	 						 					 					   					    WHERE REGION_NAME ='Europe'))))
+ 					  
+-- 63. 'Europe' 에서 가장 많은 사원들이 있는 부서명을 조회한다.
+
+SELECT DEPARTMENT_NAME
+  FROM DEPARTMENTS 
+ WHERE DEPARTMENT_ID = (SELECT DEPARTMENT_ID
+						  FROM ( SELECT DEPARTMENT_ID
+								      , COUNT(EMPLOYEE_ID) AS ECOUNT
+								   FROM EMPLOYEES 
+								  WHERE DEPARTMENT_ID IN ( SELECT DEPARTMENT_ID 
+														     FROM DEPARTMENTS 
+														    WHERE LOCATION_ID IN (SELECT LOCATION_ID
+																				    FROM LOCATIONS
+																				   WHERE COUNTRY_ID IN (SELECT COUNTRY_ID
+																				 					      FROM COUNTRIES 
+																				 					     WHERE REGION_ID = ( SELECT REGION_ID
+																														       FROM REGIONS
+																															  WHERE REGION_NAME ='Europe'))))
+							  	  GROUP BY DEPARTMENT_ID
+							  	  ORDER BY ECOUNT DESC)
+						 WHERE ROWNUM = 1)
+;
+						 
+
+ 
+	
+ 
+	
+	 						 					 					   					    
+-- 64. 대륙 별 사원의 수를 조회한다.
+SELECT R.REGION_NAME 
+	 , COUNT(E.EMPLOYEE_ID)
+  FROM REGIONS R
+  LEFT OUTER JOIN COUNTRIES C
+ 	ON R.REGION_ID = C.REGION_ID 
+ LEFT OUTER JOIN LOCATIONS L
+ 	ON L.COUNTRY_ID = C.COUNTRY_ID 
+ LEFT OUTER JOIN DEPARTMENTS D
+ 	ON D.LOCATION_ID = L.LOCATION_ID 
+ LEFT OUTER JOIN EMPLOYEES E
+ 	ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ GROUP BY R.REGION_NAME
+  
+
+-- 65. 월봉이 2500, 3500, 7000 이 아니며 직업이 SA_REP 이나 ST_CLERK 인 사람들을 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+  FROM EMPLOYEES 
+ WHERE SALARY NOT IN (2500, 3500, 7000)
+   AND JOB_ID IN ('SA_REP' , 'ST_CLERK');
+
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+  FROM EMPLOYEES 
+ WHERE SALARY != 2500
+   AND SALARY != 3500
+   AND SALARY != 7000
+   AND (JOB_ID = 'SA_REP' 
+    OR  JOB_ID = 'ST_CLERK');
+
+-- 66. 사원의 사원번호, 이름, 성, 상사의 사원번호, 상사의 이름, 상사의 성을 조회한다.
+SELECT 
+	   E1.EMPLOYEE_ID
+	 , E1.FIRST_NAME
+	 , E1.LAST_NAME
+	 , E2.PHONE_NUMBER 
+	 , E2.FIRST_NAME 
+	 , E2.LAST_NAME 
+  FROM EMPLOYEES E1
+ INNER JOIN EMPLOYEES E2
+    ON E1.MANAGER_ID = E2.EMPLOYEE_ID ;
+  
+  
+-- 67. 101번 사원의 모든 부하직원 들의 이름, 성, 상사사원번호, 상사사원명을 조회한다.
+SELECT LEVEL
+	 , E.FIRST_NAME 
+	 , E.LAST_NAME
+	 , E.MANAGER_ID
+	 , E2.FIRST_NAME 
+  FROM EMPLOYEES E
+ INNER JOIN EMPLOYEES E2
+    ON E.MANAGER_ID = E2.EMPLOYEE_ID 
+ START WITH E.EMPLOYEE_ID = 101
+CONNECT BY PRIOR E.EMPLOYEE_ID = E.MANAGER_ID
+
+-- 68. 114번 직원의 모든 상사들의 이름, 성, 상사사원번호, 상사사원명을 조회한다.
+ SELECT LEVEL
+	  , E.FIRST_NAME
+	  , E.LAST_NAME
+	  , E.MANAGER_ID
+	  , E2.FIRST_NAME 
+   FROM EMPLOYEES E
+   LEFT OUTER JOIN EMPLOYEES E2
+     ON E.MANAGER_ID = E2.EMPLOYEE_ID 
+  START WITH E.EMPLOYEE_ID = 114
+CONNECT BY PRIOR E.MANAGER_ID = E.EMPLOYEE_ID;
+
+-- 69. 114번 직원의 모든 상사들의 이름, 성, 상사사원번호, 상사사원명을 조회한다. 단, 역순으로 조회한다.
+ SELECT LEVEL
+	  , E.FIRST_NAME
+	  , E.LAST_NAME
+	  , E.MANAGER_ID
+	  , E2.FIRST_NAME 
+   FROM EMPLOYEES E
+   LEFT OUTER JOIN EMPLOYEES E2
+     ON E.MANAGER_ID = E2.EMPLOYEE_ID 
+  START WITH E.EMPLOYEE_ID = 114
+CONNECT BY PRIOR E.MANAGER_ID = E.EMPLOYEE_ID
+  ORDER BY LEVEL DESC;
+  
+
+-- 70. 모든 사원들을 월봉 오름차순 정렬하여 조회한다.
+SELECT 
+	   EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES
+ ORDER BY SALARY ASC;
+ 
+-- 71. 모든 사원들을 이름 내림차순 정렬하여 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ORDER BY FIRST_NAME DESC;
+
+-- 72. 모든 사원들의 이름, 성, 월봉, 부서명을 부서번호로 내림차순 정렬하여 조회한다.
+SELECT 
+	  E.EMPLOYEE_ID
+	, E.FIRST_NAME
+	, E.LAST_NAME
+	, E.SALARY
+	, D.DEPARTMENT_NAME  
+  FROM EMPLOYEES E 
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ ORDER BY D.DEPARTMENT_ID DESC;
+
+-- 73. 부서명별 월봉의 합을 내림차순 정렬하여 조회한다.
+SELECT SUM(SALARY)
+  	 , D.DEPARTMENT_NAME 
+  FROM EMPLOYEES E 
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ GROUP BY D.DEPARTMENT_NAME;
+  
+
+-- 74. 직무명별 사원의 수를 오름차순 정렬하여 조회한다.
+SELECT J.JOB_TITLE 
+	 , COUNT(*)
+  FROM EMPLOYEES E
+ INNER JOIN JOBS J
+    ON E.JOB_ID = J.JOB_ID 
+ GROUP BY J.JOB_TITLE 
+ ORDER BY J.JOB_TITLE ASC;
+
+-- 75. 모든 사원들의 모든 정보를 조회한다. 단, 커미션를 받는 사원은 "커미션여부" 컬럼에 "Y"를, 아닌 경우 "N"으로 조회한다.
+SELECT EMPLOYEE_ID
+	 , CASE 
+	   		WHEN COMMISSION_PCT IS NOT NULL THEN 'Y'
+	   		ELSE 'N'
+	   END AS 커미션여부
+  FROM EMPLOYEES 
+  ;
+
+-- 76. 모든 사원들의 이름을 10자리로 맞추어 조회한다.
+SELECT FIRST_NAME
+	 , LENGTH(FIRST_NAME)
+	 , LPAD(FIRST_NAME, 10, 'P')
+  FROM EMPLOYEES
+
+-- 77. 2007년에 직무가 변경된 사원들의 현재 직무명, 부서명, 사원번호, 이름, 성을 조회한다.
+SELECT J.JOB_TITLE 
+	 , D.DEPARTMENT_NAME 
+	 , E.EMPLOYEE_ID 
+	 , E.FIRST_NAME 
+	 , E.LAST_NAME 
+  FROM JOBS J
+ INNER JOIN EMPLOYEES E
+    ON J.JOB_ID = E.JOB_ID 
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ INNER JOIN JOB_HISTORY JH
+ 	ON JH.JOB_ID = J.JOB_ID
+   AND JH.DEPARTMENT_ID = D.DEPARTMENT_ID 무분별한 JOIN사용
+   AND JH.EMPLOYEE_ID = E.EMPLOYEE_ID 
+ WHERE TO_CHAR(JH.START_DATE,'YYYY') = '2007';
+
+SELECT *
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ INNER JOIN JOBS J
+    ON E.JOB_ID = J.JOB_ID 
+ INNER JOIN JOB_HISTORY JH
+    ON JH.EMPLOYEE_ID = E.EMPLOYEE_ID  
+ WHERE TO_CHAR(JH.START_DATE,'YYYY') = '2007';
+
+
+SELECT J.JOB_TITLE 
+	 , D.DEPARTMENT_NAME 
+	 , E.EMPLOYEE_ID 
+	 , E.FIRST_NAME 
+	 , E.LAST_NAME 
+  FROM JOBS J
+ INNER JOIN EMPLOYEES E
+    ON J.JOB_ID = E.JOB_ID 
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ WHERE E.EMPLOYEE_ID IN (SELECT EMPLOYEE_ID 
+ 						   FROM JOB_HISTORY 
+ 						  WHERE START_DATE BETWEEN TO_DATE('2007-01-01','YYYY-MM-DD')
+ 						    AND TO_DATE('2007-12-31','YYYY-MM-DD'));
+
+-- 78. 직무별 최대월봉보다 더 많은 월봉을 받는 사원의 모든 정보를 조회한다.
+SELECT A.EMPLOYEE_ID AS 사원아이디
+--	 , A.FIRST_NAME
+--	 , A.LAST_NAME
+--	 , A.EMAIL
+--	 , A.PHONE_NUMBER
+--	 , A.HIRE_DATE
+	 , A.JOB_ID	AS 사원직무
+	 , A.SALARY  AS 사원월봉
+--	 , A.COMMISSION_PCT
+--	 , A.MANAGER_ID
+--	 , A.DEPARTMENT_ID 
+	 , B.JOB_ID AS 직무
+	 , B.MAX_SALARY AS 직무최대월봉
+  FROM EMPLOYEES A , JOBS B
+ WHERE A.JOB_ID = B.JOB_ID 
+   AND A.SALARY > B.MAX_SALARY;
+
+SELECT EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES A
+ WHERE SALARY > (SELECT MAX_SALARY
+ 				   FROM JOBS B
+ 				  WHERE A.JOB_ID = B.JOB_ID)
+
+
+SELECT -- 사원별 직무 최대월봉
+		MAX(SALARY)
+		,JOB_ID
+  FROM EMPLOYEES  
+ GROUP BY JOB_ID ;
+
+-- 79. 사원들의 입사일자 중 이름, 성, 연도만 조회한다.
+SELECT 
+	   FIRST_NAME
+	 , LAST_NAME 
+	 , TO_CHAR(HIRE_DATE , 'YYYY')
+  FROM EMPLOYEES;
+
+-- 80. 사원들의 입사일자 중 이름, 성, 연도, 월 만 조회한다.
+SELECT 
+	   FIRST_NAME
+	 , LAST_NAME 
+	 , TO_CHAR(HIRE_DATE , 'YYYY')
+	 , TO_CHAR(HIRE_DATE , 'MM')
+  FROM EMPLOYEES;
+
+-- 81. 100번 사원의 모든 부하직원을 계층조회한다. 단, LEVEL이 4인 사원은 제외한다.
+SELECT LEV
+	 , EMPLOYEE_ID
+	 , MANAGER_ID
+  FROM (SELECT LEVEL AS LEV
+			 , EMPLOYEE_ID
+			 , MANAGER_ID
+		  FROM EMPLOYEES 
+		 START WITH EMPLOYEE_ID = 100
+		CONNECT BY PRIOR EMPLOYEE_ID = MANAGER_ID )
+ WHERE LEV != 4
+
+
+ 
+ 
+  
+-- 82. 많은 월봉을 받는 10명을 조회한다.
+SELECT FIRST_NAME
+	 , SALARY
+  FROM (SELECT FIRST_NAME 
+  			 , SALARY 
+  		  FROM EMPLOYEES 
+  		 ORDER BY SALARY DESC)
+ WHERE ROWNUM <= 10;
+  		 
+  
+
+-- 83. 가장 적은 월봉을 받는 사원의 상사명, 부서명을 조회한다.
+
+SELECT D.DEPARTMENT_NAME 
+	 , E2.FIRST_NAME 
+	 , E2.DEPARTMENT_ID 
+  FROM EMPLOYEES E
+ INNER JOIN EMPLOYEES E2
+ 	ON E.MANAGER_ID = E2.EMPLOYEE_ID 
+ INNER JOIN DEPARTMENTS D
+ 	ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ WHERE E.SALARY IN (SELECT MIN(SALARY) AS MIN_SAL
+	 			    FROM EMPLOYEES E) 
+
+ 
+-- 84. 많은 월봉을 받는 사원 중 11번 째 부터 20번째를 조회한다.
+ 	
+SELECT FIRST_NAME
+	 , SALARY 
+  FROM (SELECT FIRST_NAME
+  			 , SALARY 
+		  FROM (SELECT FIRST_NAME
+		  			 , SALARY 
+				  FROM EMPLOYEES
+				 ORDER BY SALARY DESC)	
+		 WHERE ROWNUM <= 20
+		 ORDER BY SALARY ASC)
+ WHERE ROWNUM <=10
+ ORDER BY SALARY DESC;
+		 
+ 	
+
+
+SELECT FIRST_NAME
+  	 , SALARY 
+  FROM (SELECT FIRST_NAME 
+  			 , SALARY
+  			 , ROWNUM AS RNUM
+  		  FROM ( SELECT FIRST_NAME
+			 	  	  , SALARY 
+				   FROM EMPLOYEES
+				  ORDER BY SALARY DESC))	
+ WHERE RNUM BETWEEN 11 AND 20;
+		 
+		 
+		 
+-- 85. 가장 적은 월봉을 받는 중 90번 째 부터 100번째를 조회한다.
+
+SELECT FIRST_NAME
+	 , SALARY
+  FROM (SELECT FIRST_NAME
+			 , SALARY
+			 , ROWNUM RNUM
+		  FROM (SELECT FIRST_NAME
+					 , SALARY
+				  FROM EMPLOYEES
+				 ORDER BY SALARY ASC))
+ WHERE RNUM BETWEEN 90 AND 100
+
+
+
+;
+
+-- 86. 'PU_CLERK' 직무인 2번째 부터 5번째 사원의 부서명, 직무명을 조회한다.
+SELECT * 
+  FROM (SELECT D.DEPARTMENT_NAME
+			 , J.JOB_TITLE
+			 , E.EMPLOYEE_ID
+			 , ROWNUM AS RNUM
+		  FROM EMPLOYEES E
+		 INNER JOIN DEPARTMENTS D
+		    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+		 INNER JOIN JOBS J
+		    ON J.JOB_ID = E.JOB_ID 
+		 WHERE J.JOB_ID = 'PU_CLERK'
+		   AND ROWNUM <= 5)
+WHERE RNUM >= 2
+;
+
+-- 87. 모든 사원의 정보를 직무 오름차순, 월봉 내림차순으로 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ ORDER BY JOB_ID ASC 
+		, SALARY DESC;
+
+-- 88. 직무별 평균월봉을 평균월봉순으로 오름차순 정렬하여 조회한다.
+SELECT 
+	   JOB_ID 
+	 , AVG(SALARY)
+  FROM EMPLOYEES
+ GROUP BY JOB_ID 
+ ORDER BY AVG(SALARY) ASC;
+
+-- 89. 부서별 평균월봉을 내림차순 정렬하여 조회한다.
+SELECT AVG(SALARY)
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES
+ GROUP BY DEPARTMENT_ID
+ ORDER BY AVG(SALARY) DESC;
+
+-- 90. 이름의 첫 번째 글자별 평균월봉을 조회한다.
+ 
+SELECT FIRST_NAME_LETTER
+     , AVG(SALARY)
+  FROM (SELECT SUBSTR(FIRST_NAME, 1, 1) AS FIRST_NAME_LETTER
+  			 , SALARY
+  		  FROM EMPLOYEES)
+ GROUP BY FIRST_NAME_LETTER
+ ORDER BY FIRST_NAME_LETTER
+  		  
+ 
+-- 91. 입사연도별 최소월봉을 조회한다.
+SELECT TO_CHAR(E.HIRE_DATE, 'YYYY') 
+	 , MIN(E.SALARY)
+  FROM EMPLOYEES E
+ GROUP BY TO_CHAR(E.HIRE_DATE, 'YYYY') 
+ 
+SELECT HIRE_YEAR
+	 , MIN(SALARY)
+  FROM (SELECT TO_CHAR(HIRE_DATE,'YYYY') AS HIRE_YEAR
+  			 , SALARY
+  		  FROM EMPLOYEES )
+ GROUP BY HIRE_YEAR;
+  		  
+--> GROUP BY 를 컬럼으로 했는가? 함수로 했는가?
+
+-- 92. 입사월별 최대월봉 중 2번째 부터 4번째 데이터만 조회한다.
+SELECT YEAR_HIRE_DATE
+  FROM (SELECT YEAR_HIRE_DATE
+			 , ROWNUM AS RNUM
+		  FROM (SELECT YEAR_HIRE_DATE 
+					 , MAX(SALARY) AS MAX_SAL
+				  FROM (SELECT TO_CHAR(HIRE_DATE,'YYYY') AS YEAR_HIRE_DATE
+				  			 , SALARY
+						  FROM EMPLOYEES)
+				 GROUP BY YEAR_HIRE_DATE 
+				 ORDER BY MAX_SAL DESC))
+ WHERE RNUM BETWEEN 2 AND 4
+
+
+
+
+
+ 
+;
+
+-- 93. 직무명별 최소월봉을 조회한다.
+SELECT J.JOB_TITLE 
+	 , MIN(E.SALARY)
+  FROM EMPLOYEES E
+ INNER JOIN JOBS J
+    ON E.JOB_ID = J.JOB_ID 
+ GROUP BY J.JOB_TITLE 
+
+-- 94. 부서명별 최대월봉을 조회한다.
+SELECT D.DEPARTMENT_NAME 
+	 , MAX(E.SALARY)
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ GROUP BY D.DEPARTMENT_NAME; 
+ 
+-- 94-2. 부서명별 최대월봉을 조회한다.  (사원이 없으면 0원)
+SELECT D.DEPARTMENT_NAME 
+	 , MAX( NVL(SALARY,0))
+  FROM DEPARTMENTS D
+  LEFT OUTER JOIN EMPLOYEES E
+    ON D.DEPARTMENT_ID = E.DEPARTMENT_ID 
+ GROUP BY D.DEPARTMENT_NAME;
+
+-- 95. 직무명, 부서명 별 사원 수, 평균월봉을 조회한다. 
+SELECT D.DEPARTMENT_NAME 
+	 , COUNT(D.DEPARTMENT_ID)
+	 , AVG(E.SALARY)
+	 , J.JOB_TITLE
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ INNER JOIN JOBS J
+    ON E.JOB_ID = J.JOB_ID
+ GROUP BY D.DEPARTMENT_NAME, J.JOB_TITLE
+ ORDER BY D.DEPARTMENT_NAME ; 
+
+-- 95-2. 직무명, 부서명 별 사원 수, 평균월봉을 조회한다.  (사원이 없으면 0명, 0원)
+SELECT D.DEPARTMENT_NAME 
+	 , COUNT(E.EMPLOYEE_ID)
+	 , NVL(AVG(E.SALARY), 0)
+	 , J.JOB_TITLE 
+  FROM DEPARTMENTS D
+  LEFT OUTER JOIN EMPLOYEES E
+    ON D.DEPARTMENT_ID = E.DEPARTMENT_ID 
+  INNER JOIN JOBS J
+    ON J.JOB_ID = E.JOB_ID 
+ GROUP BY D.DEPARTMENT_NAME , J.JOB_TITLE;
+
+-- 96. 도시별 사원 수를 조회한다.
+ SELECT L.CITY 
+ 	  , COUNT(*)
+   FROM LOCATIONS L
+  INNER JOIN DEPARTMENTS D
+     ON L.LOCATION_ID = D.LOCATION_ID 
+  INNER JOIN EMPLOYEES E
+     ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+  GROUP BY L.CITY 
+
+-- 96-2. 도시별 사원 수를 조회한다. (사원이 없으면 0명)
+
+-- 97. 국가별 사원 수, 최대월봉, 최소월봉을 조회한다.
+ SELECT C.COUNTRY_NAME 
+ 	  , COUNT(*)
+ 	  , MAX(E.SALARY)
+ 	  , MIN(E.SALARY)
+   FROM LOCATIONS L
+  INNER JOIN DEPARTMENTS D
+     ON L.LOCATION_ID = D.LOCATION_ID 
+  INNER JOIN EMPLOYEES E
+     ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+  INNER JOIN COUNTRIES C
+  	 ON C.COUNTRY_ID = L.COUNTRY_ID
+  GROUP BY C.COUNTRY_NAME 
+     
+-- 98. 대륙별 사원 수를 대륙명으로 오름차순 정렬하여 조회한다.
+ SELECT R.REGION_NAME 
+ 	  , COUNT(*)
+   FROM LOCATIONS L
+  INNER JOIN DEPARTMENTS D
+     ON L.LOCATION_ID = D.LOCATION_ID 
+  INNER JOIN EMPLOYEES E
+     ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+  INNER JOIN COUNTRIES C
+  	 ON C.COUNTRY_ID = L.COUNTRY_ID
+  INNER JOIN REGIONS R	 
+     ON R.REGION_ID = C.REGION_ID 
+  GROUP BY R.REGION_NAME 
+  ORDER BY R.REGION_NAME ASC;
+  	 
+-- 98-2. 대륙별 사원 수를 대륙명으로 오름차순 정렬하여 조회한다. (사원이 없으면 0명)
+
+-- 99. 이름이나 성에 'A' 혹은 'a' 가 포함된 사원의 모든 정보를 조회한다.
+SELECT EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE FIRST_NAME LIKE '%a%'
+    OR FIRST_NAME LIKE '%A%'
+    OR LAST_NAME LIKE '%a%'
+    OR LAST_NAME LIKE '%A%';
+
+-- 100. 국가별로 월봉이 5000 이상인 사원의 수를 조회한다.
+ SELECT C.COUNTRY_NAME 
+ 	  , COUNT(*)
+   FROM LOCATIONS L
+  INNER JOIN DEPARTMENTS D
+     ON L.LOCATION_ID = D.LOCATION_ID 
+  INNER JOIN EMPLOYEES E
+     ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+  INNER JOIN COUNTRIES C
+  	 ON C.COUNTRY_ID = L.COUNTRY_ID
+  WHERE E.SALARY > 5000
+  GROUP BY C.COUNTRY_NAME 
+   
+-- 100-2. 국가별로 월봉이 5000 이상인 사원의 수를 조회한다. (사원이 없으면 0명)
+SELECT C.COUNTRY_NAME 
+	 , COUNT(*)
+  FROM EMPLOYEES E
+  LEFT OUTER JOIN DEPARTMENTS D
+    ON D.DEPARTMENT_ID = E.DEPARTMENT_ID 
+  LEFT OUTER JOIN LOCATIONS L
+    ON L.LOCATION_ID = D.LOCATION_ID 
+  LEFT OUTER JOIN COUNTRIES C
+    ON C.COUNTRY_ID = L.COUNTRY_ID 
+ GROUP BY C.COUNTRY_NAME;
+  
+SELECT L.*, C.COUNTRY_NAME
+  FROM LOCATIONS L LEFT OUTER JOIN COUNTRIES C
+    ON C.COUNTRY_ID = L.COUNTRY_ID 
+-- GROUP BY C.COUNTRY_NAME;
+
+SELECT C.COUNTRY_NAME
+	 , COUNT(*)
+  FROM COUNTRIES C
+  LEFT OUTER JOIN LOCATIONS L
+    ON C.COUNTRY_ID = L.COUNTRY_ID 
+ GROUP BY C.COUNTRY_NAME; 
+
+--
+SELECT C.COUNTRY_NAME
+	 , COUNT(E.EMPLOYEE_ID)
+  FROM COUNTRIES C
+  LEFT OUTER JOIN LOCATIONS L
+    ON C.COUNTRY_ID = L.COUNTRY_ID 
+  LEFT OUTER JOIN DEPARTMENTS D
+    ON L.LOCATION_ID = D.LOCATION_ID
+  LEFT OUTER JOIN EMPLOYEES E
+    ON D.DEPARTMENT_ID = E.DEPARTMENT_ID  
+   AND E.SALARY > 5000
+ --WHERE E.SALARY > 5000
+ GROUP BY C.COUNTRY_NAME; 
+
+-- 101. 커미션를 안받는 사원이 근무하는 도시를 조회한다.
+SELECT CITY
+  FROM LOCATIONS
+ WHERE LOCATION_ID IN (SELECT LOCATION_ID 
+ 					     FROM DEPARTMENTS 
+ 					    WHERE DEPARTMENT_ID IN (SELECT DEPARTMENT_ID								
+ 					    						  FROM EMPLOYEES
+ 					    						 WHERE COMMISSION_PCT IS NULL))
+  
+
+-- 102. 커미션를 포함한 월봉이 10000 이상인 사원의 모든 정보를 조회한다.
+SELECT *
+  FROM EMPLOYEES
+ WHERE SALARY + SALARY * NVL(COMMISSION_PCT,0) >= 10000;
+
+SELECT * 
+  FROM (SELECT EMPLOYEE_ID
+			 , FIRST_NAME
+			 , LAST_NAME
+			 , EMAIL
+			 , PHONE_NUMBER
+			 , HIRE_DATE
+			 , JOB_ID
+			 , SALARY
+			 , COMMISSION_PCT
+			 , MANAGER_ID
+			 , DEPARTMENT_ID 
+  		  	 , SALARY + SALARY * NVL(COMMISSION_PCT,0) AS FULL_SALARY
+  		  FROM EMPLOYEES)
+ WHERE FULL_SALARY >= 10000;
+ 					    						 
+ 					    						 
+-- 103. 가장 많은 부서가 있는 도시를 조회한다.
+SELECT L.CITY 
+  FROM LOCATIONS L
+ INNER JOIN (SELECT LOCATION_ID
+ 				  , COUNT(LOCATION_ID) AS DEPARTMENT_COUNT
+ 			   FROM DEPARTMENTS 
+ 			  GROUP BY LOCATION_ID
+ 			   )D
+ 	ON D.LOCATION_ID = L.LOCATION_ID 
+ WHERE ROWNUM = 1
+ ORDER BY DEPARTMENT_COUNT DESC;
+ 
+
+-- 104. 가장 많은 사원이 있는 부서의 국가명을 조회한다.
+SELECT COUNTRY_NAME
+  FROM COUNTRIES C
+ INNER JOIN LOCATIONS I
+    ON I.COUNTRY_ID = C.COUNTRY_ID 
+ WHERE I.LOCATION_ID = (SELECT LOCATION_ID
+						  FROM DEPARTMENTS D
+						 INNER JOIN (SELECT DEPARTMENT_ID 
+										  , COUNT(EMPLOYEE_ID) AS ECOUNT
+						 			   FROM EMPLOYEES 
+									  GROUP BY DEPARTMENT_ID
+									  ORDER BY ECOUNT DESC) E
+							ON D.DEPARTMENT_ID = E.DEPARTMENT_ID 
+						 WHERE ROWNUM =1)
+    
+SELECT COUNTRY_NAME
+  FROM COUNTRIES 
+ WHERE COUNTRY_ID=( SELECT COUNTRY_ID
+					  FROM LOCATIONS 
+					 WHERE LOCATION_ID = (  SELECT LOCATION_ID
+											  FROM DEPARTMENTS D
+											 INNER JOIN (SELECT DEPARTMENT_ID 
+															  , COUNT(EMPLOYEE_ID) AS ECOUNT
+											 			   FROM EMPLOYEES 
+														  GROUP BY DEPARTMENT_ID
+														  ORDER BY ECOUNT DESC) E
+												ON D.DEPARTMENT_ID = E.DEPARTMENT_ID 
+											 WHERE ROWNUM =1) )
+ 
+
+ 
+
+ ;
+ 
+
+
+
+
+-- 105. 우편번호가 5자리인 도시에서 근무하는 사원명, 부서명, 도시명, 우편번호를 조회한다.
+ SELECT E.FIRST_NAME 
+ 	  , D.DEPARTMENT_NAME 
+ 	  , L.CITY 
+ 	  , L.POSTAL_CODE 
+   FROM LOCATIONS L
+  INNER JOIN DEPARTMENTS D
+     ON L.LOCATION_ID = D.LOCATION_ID 
+  INNER JOIN EMPLOYEES E
+     ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+  WHERE LENGTH(L.POSTAL_CODE)>5
+  
+-- 106. 우편번호에 공백이 없는 도시에서 근무하는 사원의 이름, 부서명, 우편번호를 조회한다.
+ SELECT E.FIRST_NAME 
+ 	  , D.DEPARTMENT_NAME 
+ 	  , L.POSTAL_CODE 
+   FROM LOCATIONS L
+  INNER JOIN DEPARTMENTS D
+     ON L.LOCATION_ID = D.LOCATION_ID 
+  INNER JOIN EMPLOYEES E
+     ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+  WHERE L.POSTAL_CODE NOT LIKE '% %';
+
+-- 107. "주"가 없는 도시에서 근무하는 사원의 이름, 도시를 조회한다.
+ SELECT E.FIRST_NAME 
+ 	  , L.CITY 
+   FROM LOCATIONS L
+  INNER JOIN DEPARTMENTS D
+     ON L.LOCATION_ID = D.LOCATION_ID 
+  INNER JOIN EMPLOYEES E
+     ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+  WHERE L.STATE_PROVINCE IS NULL
+
+-- 108. 국가명이 6자리인 국가의 모든 정보를 조회한다.
+SELECT 
+	   COUNTRY_ID
+	 , COUNTRY_NAME
+	 , REGION_ID
+  FROM COUNTRIES 
+ WHERE COUNTRY_NAME LIKE '______';
+    
+-- 109. 사원의 이름과 성을 이용해 EMAIL과 같은 값으로 만들어 조회한다.
+SELECT FIRST_NAME 
+	 , LAST_NAME
+	 , EMAIL 
+	 , FIRST_NAME || LAST_NAME || '@' || EMAIL
+  FROM EMPLOYEES 
+  
+  SELECT SUBSTR(F_N || L_N, 1, 8)
+            , EMAIL
+            , FIRST_NAME
+            , LAST_NAME
+  FROM (SELECT CASE
+                                    WHEN INSTR(FIRST_NAME, ' ') > 0 THEN
+                                         SUBSTR(FIRST_NAME, 1, 1) || SUBSTR(FIRST_NAME, INSTR(FIRST_NAME, ' ') + 1, 1)
+                                    ELSE SUBSTR(FIRST_NAME, 1, 1)
+                              END AS F_N
+                          , UPPER(REPLACE(LAST_NAME, ' ', '')) AS L_N
+                          , EMAIL
+                          , FIRST_NAME
+                          , LAST_NAME
+              FROM EMPLOYEES)
+  ORDER BY F_N
+          , L_N
+;
+ 
+-- 110. 모든 사원들의 이름을 10자리로 변환해 조회한다. 예> 이름 => "        이름"
+SELECT LPAD(FIRST_NAME,10,' ')
+  FROM EMPLOYEES ;
+	
+-- 111. 모든 사원들의 성을 10자리로 변환해 조회한다. 예> 성 => "성         "  
+SELECT RPAD(LAST_NAME,10,' ')
+  FROM EMPLOYEES ;
+-- 112. 109번 사원의 입사일 부터 1년 내에 입사한 사원의 모든 정보를 조회한다.
+SELECT 
+	  EMPLOYEE_ID
+	, FIRST_NAME
+	, LAST_NAME
+	, EMAIL
+	, PHONE_NUMBER
+	, HIRE_DATE
+	, JOB_ID
+	, SALARY
+	, COMMISSION_PCT
+	, MANAGER_ID
+	, DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE HIRE_DATE BETWEEN    (
+		 					SELECT HIRE_DATE
+		 					  FROM EMPLOYEES 
+		 					 WHERE EMPLOYEE_ID = 109
+		   				    )
+   AND(
+		 					SELECT ADD_MONTHS(HIRE_DATE, 12)
+		 					  FROM EMPLOYEES 
+		 					 WHERE EMPLOYEE_ID = 109
+   				   			);
+    
+-- 113. 가장 먼저 입사한 사원의 입사일로부터 2년 내에 입사한사원의 모든 정보를 조회한다.
+SELECT 
+	   EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE HIRE_DATE >= (SELECT MIN(HIRE_DATE)
+ 					  FROM EMPLOYEES 
+ 				    )
+   AND HIRE_DATE < (SELECT ADD_MONTHS(MIN(HIRE_DATE), 12*2)
+ 					  FROM EMPLOYEES 
+ 					)
+    
+-- 114. 가장 늦게 입사한 사원의 입사일 보다 1년 앞서 입사한 사원의 모든 정보를 조회한다.
+SELECT 
+	   EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE HIRE_DATE > (SELECT ADD_MONTHS(MAX(HIRE_DATE), -12)
+ 					  FROM EMPLOYEES 
+ 				    );
+    
+-- 115. 도시명에 띄어쓰기 " " 가 포함된 도시에서 근무중인 사원들의 부서명, 도시명, 사원명을 조회한다.
+SELECT E.FIRST_NAME
+	 , D.DEPARTMENT_NAME
+	 , L.CITY 
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+ 	ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ INNER JOIN LOCATIONS L
+	ON L.LOCATION_ID = D.LOCATION_ID 
+ WHERE CITY LIKE '% %'
+;
+
+-- 116. MOD 함수를 통해 사원번호가 홀수면 남자, 짝수면 여자 로 구분해 조회한다. MOD(값, 나눌값)
+SELECT CASE
+	   		WHEN MOD(E.EMPLOYEE_ID,2)=0 THEN '여'
+	   		ELSE '남'
+	   END AS 성별
+	 , E.*
+  FROM EMPLOYEES E
+;
+-- 117. '20230222' 문자 데이터를 날짜로 변환해 조회한다.(DUAL)
+SELECT TO_DATE('20230222','YYYY-MM-DD')
+  FROM DUAL;
+
+-- 118. '20230222' 문자 데이터를 'YYYY-MM' 으로 변환해 조회한다.(DUAL)
+SELECT TO_CHAR(TO_DATE('20230222','YYYY-MM-DD'),'YYYY-MM')
+  FROM DUAL;
+
+-- 119. '20230222130140' 문자 데이터를 'YYYY-MM-DD HH24:MI:SS' 으로 변환해 조회한다. (DUAL)
+SELECT TO_DATE('20230222130140','YYYY-MM-DD HH24:MI:SS')
+  FROM DUAL;
+
+-- 120. '20230222' 날짜의 열흘 후의 날짜를 'YYYY-MM-DD' 으로 변환해 조회한다. (DUAL)
+SELECT TO_DATE('20230222','YYYY-MM-DD')+10
+  FROM DUAL;
+
+-- 121. 사원 이름의 글자수 별 사원의 수를 조회한다.
+SELECT LENGTH(FIRST_NAME)
+	 , COUNT(*)
+  FROM EMPLOYEES
+ GROUP BY LENGTH(FIRST_NAME)
+
+SELECT NAME_LENGTH
+	 , COUNT(NAME_LENGTH)	
+  FROM (SELECT LENGTH(FIRST_NAME) AS NAME_LENGTH
+  		  FROM EMPLOYEES )
+ GROUP BY NAME_LENGTH;
+
+-- 122. 사원 성의 글자수 별 사원의 수를 조회한다.
+SELECT LENGTH(LAST_NAME)
+	 , COUNT(*)
+  FROM EMPLOYEES
+ GROUP BY LENGTH(LAST_NAME)
+ 
+SELECT NAME_LENGTH
+	 , COUNT(NAME_LENGTH)	
+  FROM (SELECT LENGTH(LAST_NAME) AS NAME_LENGTH
+  		  FROM EMPLOYEES )
+ GROUP BY NAME_LENGTH;
+
+-- 123. 사원의 월봉이 5000 이하이면 "사원", 7000 이하이면 "대리", 9000 이하이면 "과장", 그 외에는 임원 으로 조회한다.
+SELECT FIRST_NAME
+	 , SALARY
+	 , CASE 
+	   		WHEN SALARY <= 5000 THEN '사원'
+	   		ELSE CASE 
+	   				 WHEN SALARY <= 7000 THEN '대리'
+	   				 ELSE CASE
+	   				 	  WHEN SALARY <= 9000 THEN '과장'
+	   				 	  ELSE '임원'
+	   				 	  END	
+	   			 END
+	   END AS DD
+  FROM EMPLOYEES;
+
+-- 124. 부서별 사원의 수를 조인을 이용해 다음과 같이 조회한다."부서명 (사원의 수)"
+SELECT D.DEPARTMENT_NAME || '(' ||
+	  COUNT(E.EMPLOYEE_ID )||')'
+  FROM DEPARTMENTS D 
+  LEFT OUTER JOIN EMPLOYEES E
+    ON D.DEPARTMENT_ID  =E.DEPARTMENT_ID 
+ GROUP BY D.DEPARTMENT_NAME 
+
+
+-- 125. 부서별 사원의 수를 스칼라쿼리를 이용해 다음과 같이 조회한다. "부서명 (사원의 수)"
+SELECT DEPARTMENT_NAME || '(' ||
+	   (SELECT COUNT(EMPLOYEE_ID)
+	 	  FROM EMPLOYEES E
+	 	 WHERE E.DEPARTMENT_ID = D.DEPARTMENT_ID ) || ')' AS DEPT_EMP_COUNT
+  FROM DEPARTMENTS D;
+	 
+-- 126. 사원의 정보를 다음과 같이 조회한다. "사원번호 번 사원의 이름은 성이름 입니다."
+SELECT '사원번호'|| EMPLOYEE_ID ||'번 사원의 이름은'|| FIRST_NAME  ||'성이름'||LAST_NAME  ||'입니다.'
+  FROM EMPLOYEES 
+  
+-- 127. 사원의 정보를 스칼라쿼리를 이용해 다음과 같이 조회한다. "사원번호 번 사원의 상사명은 상사명 입니다."
+SELECT '사원번호'|| E.EMPLOYEE_ID  ||'번 사원의 '|| 		CASE 
+														WHEN E.MANAGER_ID IS NULL THEN '상사는 없음'
+														ELSE '상사명은 ' || E2.FIRST_NAME   || ' 입니다.'
+													END AS 상사명
+  FROM EMPLOYEES E
+ LEFT OUTER JOIN EMPLOYEES E2
+ 	ON E.MANAGER_ID = E2.EMPLOYEE_ID;
+  
+-- 128. 사원의 정보를 조인을 이용해 다음고 같이 조회한다. "사원명 (직무명)"
+SELECT E.FIRST_NAME || '('|| J.JOB_TITLE  ||')'
+  FROM EMPLOYEES E
+ INNER JOIN JOBS J
+ 	ON E.JOB_ID = J.JOB_ID 
+
+-- 129. 사원의 정보를 스칼라쿼리를 이용해 다음과 같이 조회한다. "사원명 (직무명)"
+SELECT E.FIRST_NAME || '('|| (SELECT J.JOB_TITLE 
+							    FROM JOBS J
+							   WHERE J.JOB_ID = E.JOB_ID ) ||')'
+  FROM EMPLOYEES E;	
+
+-- 130. 부서별 월봉 차이(최고월봉 - 최저월봉)가 가장 큰 부서명을 조회한다.
+SELECT D_NAME
+  FROM (SELECT D.DEPARTMENT_NAME AS D_NAME
+			 , MAX(E.SALARY)-MIN(E.SALARY) AS MAX_SAL
+		  FROM EMPLOYEES E
+		 INNER JOIN DEPARTMENTS D
+		 		 ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+		 GROUP BY D.DEPARTMENT_NAME
+		 ORDER BY MAX_SAL DESC) A
+ WHERE ROWNUM =1;
+
+-- 131. 부서별 월봉 차이(최고월봉 - 최저월봉)가 가장 큰 부서에서 근무하는 사원들의 직무명을 중복없이 조회한다.
+
+SELECT J.JOB_TITLE 
+  FROM EMPLOYEES E
+ INNER JOIN JOBS J
+ 	ON E.JOB_ID = J.JOB_ID 
+ WHERE E.DEPARTMENT_ID = (	SELECT D_ID
+							  FROM (SELECT D.DEPARTMENT_ID AS D_ID
+										 , MAX(E.SALARY)-MIN(E.SALARY) AS MAX_SAL
+									  FROM EMPLOYEES E
+									 INNER JOIN (SELECT DEPARTMENT_NAME 
+									 				  ,	DEPARTMENT_ID 
+											  	   FROM DEPARTMENTS ) D
+									 		 ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+									 GROUP BY D.DEPARTMENT_ID
+									 ORDER BY MAX_SAL DESC)
+							  WHERE ROWNUM =1)
+ GROUP BY J.JOB_TITLE 
+;
+
+-- 132. 부서장이 없는 부서명 중 첫 글자가 'C' 로 시작하는 부서명을 조회한다.
+SELECT DEPARTMENT_NAME 
+  FROM DEPARTMENTS 
+ WHERE MANAGER_ID IS NULL
+   AND DEPARTMENT_NAME LIKE 'C%'
+
+-- 133. 부서장이 있는 부서명 중 첫 글자가 'S' 로 시작하는 부서에서 근무중인 사원의 이름과 직무명, 부서명을 조회한다.
+
+SELECT E.FIRST_NAME 
+	 , J.JOB_TITLE 
+	 , D.DEPARTMENT_NAME  
+  FROM EMPLOYEES E
+ INNER JOIN (	SELECT DEPARTMENT_ID 
+ 					 , DEPARTMENT_NAME 
+				  FROM DEPARTMENTS 
+				 WHERE MANAGER_ID IS NOT NULL
+				   AND DEPARTMENT_NAME LIKE 'S%') D
+	ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ INNER JOIN JOBS J
+ 	ON J.JOB_ID = E.JOB_ID`
+;
+
+-- 134. 지역변호가 1000 ~ 1999 사이인 지역내 부서의 모든 정보를 조회한다.
+SELECT *
+  FROM DEPARTMENTS 
+ WHERE LOCATION_ID IN ( SELECT LOCATION_ID
+						  FROM LOCATIONS 
+						 WHERE LOCATION_ID BETWEEN 1000 AND 1999)
+
+
+
+
+
+-- 135. 90, 60, 100번 부서에서 근무중인 사원의 이름, 성, 부서명을 조회한다.
+SELECT FIRST_NAME
+	 , LAST_NAME
+	 , D.DEPARTMENT_NAME 
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+ 	ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ WHERE E.DEPARTMENT_ID IN (90,60,100);
+						 
+
+-- 136. 부서명이 5글자 미만인 부서에서 근무중인 사원의 이름, 부서명을 조회한다.
+SELECT DEPARTMENTNAME
+	 , E.FIRST_NAME 
+  FROM (SELECT D.DEPARTMENT_ID AS DEPARTMENTID
+  			 , LENGTH(D.DEPARTMENT_NAME) AS DEPARTMENTNAMELENGTH
+  			 , D.DEPARTMENT_NAME AS DEPARTMENTNAME 
+  		  FROM DEPARTMENTS D)
+ INNER JOIN EMPLOYEES E
+ 	ON E.DEPARTMENT_ID = DEPARTMENTID
+ WHERE DEPARTMENTNAMELENGTH <5
+ ORDER BY DEPARTMENTNAME 
+ 
+SELECT E.FIRST_NAME
+     , D.DEPARTMENT_NAME 
+  FROM EMPLOYEES E
+ INNER JOIN(SELECT DEPARTMENT_ID
+ 				 , DEPARTMENT_NAME
+ 			  FROM (SELECT DEPARTMENT_ID
+ 			  			 , DEPARTMENT_NAME
+		 				 , LENGTH(DEPARTMENT_NAME) AS DEPARTMENT_NAME_LENGTH
+ 					  FROM DEPARTMENTS)
+ 			  WHERE DEPARTMENT_NAME_LENGTH < 5) D
+ 	ON E.DEPARTMENT_ID = D.DEPARTMENT_ID;
+ 			 
+ 
+  
+
+-- 137. 국가 아이디가 'C'로 시작하는 국가의 지역을 모두 조회한다.
+SELECT 
+	   LOCATION_ID
+	 , STREET_ADDRESS
+	 , POSTAL_CODE
+	 , CITY
+	 , STATE_PROVINCE
+	 , COUNTRY_ID
+  FROM LOCATIONS
+ WHERE COUNTRY_ID IN(
+					SELECT
+					       COUNTRY_ID
+					  FROM COUNTRIES
+					 WHERE COUNTRY_ID LIKE 'C%'
+    				);
+
+-- 138. 국가 아이디의 첫 글자와 국가명의 첫 글자가 다른 모든 국가를 조회한다.
+SELECT NAME
+  FROM (SELECT SUBSTR(COUNTRY_ID,1,1) AS ID
+			 , SUBSTR(COUNTRY_NAME,1,1) AS NAME
+		  FROM COUNTRIES)
+ WHERE ID != NAME
+
+ 
+
+
+-- 139. 사원 모든 정보 중 이메일만 모두 소문자로 변경하여 조회한다.
+SELECT LOWER(EMAIL)
+  FROM EMPLOYEES 
+    
+-- 140. 사원의 월봉을 TRUNC(소수점 버림) 함수를 사용해 100 단위는 버린채 다음과 같이 조회한다. 예> 3700 -> 3000, 12700 -> 12000
+SELECT TRUNC(SALARY) 
+ 	 , (TRUNC(SALARY/1000)) *1000 
+  FROM EMPLOYEES 
+  
+  SELECT TRUNC(SALARY) 
+  FROM EMPLOYEES 
+    
+-- 141. 100단위를 버린 사원의 월봉 별 사원의 수를 조회한다.
+SELECT SAL || '000'
+	 , COUNT(EMPLOYEE_ID)
+  FROM (SELECT TRUNC(SALARY/1000) AS SAL
+  			 , SALARY/1000
+			 , E.*
+		  FROM EMPLOYEES E) 
+ GROUP BY SAL
+ ;
+
+
+;
+  
+  
+-- 142. 현재 시간으로부터 20년 전 보다 일찍 입사한 사원의 모든 정보를 조회한다.
+SELECT 
+	   EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES
+ WHERE HIRE_DATE < (SELECT ADD_MONTHS(SYSDATE, -12*20)
+    				  FROM DUAL
+ 					)
+ 					
+-- 143. 부서번호별 현재 시간으로부터 15년 전 보다 일찍 입사한 사원의 수를 조회한다.
+SELECT 
+	   DEPARTMENT_ID 
+	 , COUNT(*)
+  FROM EMPLOYEES
+ WHERE HIRE_DATE <= (SELECT ADD_MONTHS(SYSDATE, -12*15)
+    				  FROM DUAL
+ 					)
+ GROUP BY DEPARTMENT_ID;
+    
+-- 144. 부서명, 직무명 별 평균 월봉을 조회한다.
+SELECT D.DEPARTMENT_NAME 
+	 , J.JOB_TITLE 
+	 , AVG(E.SALARY)
+  FROM EMPLOYEES E
+ INNER JOIN DEPARTMENTS D
+    ON E.DEPARTMENT_ID = D.DEPARTMENT_ID 
+ INNER JOIN JOBS J
+    ON J.JOB_ID = E.JOB_ID 
+ GROUP BY D.DEPARTMENT_NAME , J.JOB_TITLE 
+
+-- 145. 도시명, 주 별 사원의 수를 조회한다.
+ SELECT L2.STATE_PROVINCE 
+ 	  , COUNT(L2.STATE_PROVINCE)
+ 	  , L.CITY 
+ 	  , COUNT(L.CITY)
+   FROM EMPLOYEES E
+  INNER JOIN DEPARTMENTS D
+     ON E.DEPARTMENT_ID = D.DEPARTMENT_ID
+  INNER JOIN LOCATIONS L
+     ON L.LOCATION_ID = D.LOCATION_ID 
+  INNER JOIN DEPARTMENTS D2
+     ON D2.DEPARTMENT_ID = E.DEPARTMENT_ID 
+  INNER JOIN LOCATIONS L2
+     ON L2.LOCATION_ID = D2.LOCATION_ID 
+  GROUP BY L.CITY, L2.STATE_PROVINCE;
+  
+  
+  
+  
+-- 146. 부서명, 직무명 별 평균 월봉 중 가장 작은 평균월봉을 받는 부서명, 직무명을 조회한다.
+-- 147. 102번 직원의 모든 부하직원의 수를 조회한다.
+SELECT COUNT(EMPLOYEE_ID)
+  FROM EMPLOYEES E
+ START WITH EMPLOYEE_ID = 102
+CONNECT BY PRIOR MANAGER_ID = EMPLOYEE_ID ;
+
+-- 148. 113번 직원의 모든 부하직원의 수를 조회한다.
+SELECT COUNT(EMPLOYEE_ID)
+  FROM EMPLOYEES E
+ START WITH EMPLOYEE_ID = 113
+CONNECT BY PRIOR MANAGER_ID = EMPLOYEE_ID
+;  
+
+-- 149. 부하직원이 없는 사원의 모든 정보를 조회한다.
+SELECT 
+	   EMPLOYEE_ID
+	 , FIRST_NAME
+	 , LAST_NAME
+	 , EMAIL
+	 , PHONE_NUMBER
+	 , HIRE_DATE
+	 , JOB_ID
+	 , SALARY
+	 , COMMISSION_PCT
+	 , MANAGER_ID
+	 , DEPARTMENT_ID 
+  FROM EMPLOYEES    
+ WHERE EMPLOYEE_ID NOT IN  (
+ 							SELECT DISTINCT MANAGER_ID
+ 							  FROM EMPLOYEES
+ 							 WHERE MANAGER_ID IS NOT NULL
+ 							);
+    
+-- 149-2. 모든 사원의 이름과 성, 해당 사원의 부하직원 있을 경우 부하직원의 이름과 성을 조회한다. (OUTER JOIN)
+SELECT M.FIRST_NAME 
+	 , M.LAST_NAME 
+	 , E.FIRST_NAME 
+	 , E.LAST_NAME 
+  FROM EMPLOYEES M -- 상사
+  LEFT OUTER JOIN EMPLOYEES E -- 부하
+    ON M.EMPLOYEE_ID = E.MANAGER_ID 
+;
+-- 150. 사원번호가 100번인 사원의 사원번호, 이름과 사원번호로 내림차순 정렬된 사원의 사원번호, 이름 조회한다.
+-- UNION,  UNION ALL    
+SELECT EMPLOYEE_ID 
+	 , FIRST_NAME
+  FROM EMPLOYEES
+ WHERE EMPLOYEE_ID = 100
+ UNION ALL
+SELECT EMPLOYEE_ID
+	 , FIRST_NAME
+  FROM (SELECT EMPLOYEE_ID
+			 , FIRST_NAME
+		  FROM EMPLOYEES 
+		 ORDER BY EMPLOYEE_ID DESC)
+
+ ;
+ 
+    
+
+    
+-- 부서 별로 사원의 수를 조회한다.
+SELECT DEPARTMENT_ID
+	 , COUNT(EMPLOYEE_ID)
+  FROM EMPLOYEES 
+ GROUP BY DEPARTMENT_ID ;
+    
+    
+/*조회 예
+--------------------
+100    Steven
+206    William
+205    Shelley
+204    Hermann
+203    Susan
+202    Pat
+201    Michael
+200    Jennifer
+199    Douglas
+198    Donald
+197    Kevin
+196    Alana
+...
+*/
